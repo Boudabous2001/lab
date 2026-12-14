@@ -119,6 +119,7 @@
 
 <script>
 const EXPERIMENTS = [
+  {tag: 'TRY IT', title: 'This website knows who you are', text: 'My page reads only what your browser gives to every website. Then I tried to hide from it 10 ways, with 4 browsers: it found me 5 times out of 5. See what it finds on you.', video: 'dVJ00LKG65c', play: 'know/', playLabel: '▶ Try it'},
   {tag: 'GAME', title: 'A game made in 6 minutes', text: 'An original arcade game, made in 5 min 52 s. Then a robot played it 100 times: 0 crashes, best score 14,200. Can you beat it?', video: 'y1VMEr_ZCIo', play: 'https://boudabous2001.github.io/bug-rush/', img: 'img/bug-rush.jpg'},
   {tag: '1-HOUR CHALLENGE', title: 'A Spotify clone in 1 hour', text: 'Done in 10 min 16 s. The official score was 14/20, and the 6 failures turned out to be bugs in the tests, not in the app.', video: 'pWjRnVuCtcY'},
   {tag: 'BEHIND THE SCENES', title: 'A whole video made with code', text: 'Script, voice, subtitles in 3 languages and the full edit written as code. Plus what it still can’t do.', video: 'uGGI3PJpsoA'},
@@ -137,7 +138,7 @@ document.getElementById('cards').innerHTML = EXPERIMENTS.map(x => `
       <h4>${esc(x.title)}</h4>
       <p>${esc(x.text)}</p>
       <div class="actions">
-        ${x.play ? `<a class="btn play" href="${x.play}" target="_blank" rel="noopener">▶ Play</a>` : ''}
+        ${x.play ? `<a class="btn play" href="${x.play}" target="_blank" rel="noopener">${esc(x.playLabel || '▶ Play')}</a>` : ''}
         <a class="btn" href="https://youtu.be/${x.video}" target="_blank" rel="noopener">Watch the video</a>
       </div>
     </div>
