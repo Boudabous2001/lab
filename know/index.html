@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>What this website knows about you · Dev Room 404 Lab</title>
+<style>
+  :root { --bg:#0d0f14; --panel:#151922; --line:#262c38; --text:#eef1f6; --dim:#8a93a3; --hot:#ff4d5e; --ok:#7ee0a1; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font:16px/1.45 system-ui, "Segoe UI", sans-serif; }
+  main { max-width:880px; margin:0 auto; padding:40px 20px 80px; }
+  h1 { font-size:clamp(30px, 5vw, 46px); line-height:1.1; margin:0 0 8px; letter-spacing:-0.5px; }
+  h1 em { color:var(--hot); font-style:normal; }
+  .sub { color:var(--dim); margin:0 0 28px; }
+  .count { font:600 15px ui-monospace, Consolas, monospace; color:var(--hot); margin-bottom:12px; min-height:22px; }
+  ul { list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius:12px; overflow:hidden; background:var(--panel); }
+  li { display:flex; gap:16px; padding:12px 18px; border-top:1px solid var(--line); opacity:0; transform:translateY(6px); transition:opacity .35s, transform .35s; }
+  li:first-child { border-top:0; }
+  li.on { opacity:1; transform:none; }
+  li .k { flex:0 0 230px; color:var(--dim); font-size:14px; padding-top:2px; }
+  li .v { flex:1; font:600 17px ui-monospace, Consolas, monospace; word-break:break-word; }
+  li.hot .v { color:var(--hot); }
+  .code { margin-top:28px; padding:26px; border:1px solid var(--line); border-radius:12px; background:var(--panel); text-align:center; opacity:0; transition:opacity .6s; }
+  .code.on { opacity:1; }
+  .code small { display:block; color:var(--dim); font-size:14px; margin-bottom:6px; }
+  .code b { display:block; font:700 clamp(34px, 7vw, 64px) ui-monospace, Consolas, monospace; letter-spacing:3px; color:var(--hot); }
+  .code .hw { margin-top:18px; }
+  .code .hw b { font-size:clamp(24px, 4vw, 34px); color:var(--text); }
+  .note { color:var(--dim); font-size:14px; margin-top:24px; }
+  .note b { color:var(--ok); font-weight:600; }
+  @media (max-width:600px) { li { flex-direction:column; gap:2px; } li .k { flex:none; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>This website knows <em>who you are.</em></h1>
+  <p class="sub">You clicked nothing. You accepted nothing. Here is what it can see anyway.</p>
+  <div class="count" id="count"></div>
+  <ul id="list"></ul>
+  <div class="code" id="code">
+    <small>Your fingerprint (from everything above)</small><b id="fp">…</b>
+    <div class="hw"><small>Your device fingerprint (does not depend on the browser)</small><b id="hw">…</b></div>
+  </div>
+  <p class="note"><b>Nothing leaves your browser.</b> No server, no cookies, no analytics: this page only reads what your browser gives to every website. Write down your code, open this page in a private window, and compare.</p>
+  <p class="note">From the video <b>This Website Knows Who You Are. Even in Incognito.</b> · <a href="https://www.youtube.com/@DevRoom404" style="color:#8a93a3">Dev Room 404 on YouTube</a> · <a href="../" style="color:#8a93a3">all experiments</a></p>
+</main>
+<script>
+// cyrb53: small non-cryptographic hash (enough to show that two visits give the same code)
+function hash(str) {
+  let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+  for (let i = 0; i < str.length; i++) {
+    const c = str.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761); h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const n = 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  return n.toString(16).toUpperCase().padStart(14, '0').slice(-12).replace(/(.{4})(?=.)/g, '$1-');
+}
+
+function canvasPrint() {
+  const c = document.createElement('canvas'); c.width = 280; c.height = 60;
+  const x = c.getContext('2d');
+  x.textBaseline = 'top'; x.font = '16px Arial'; x.fillStyle = '#f60'; x.fillRect(100, 1, 62, 20);
+  x.fillStyle = '#069'; x.fillText('Dev Room 404, who are you? 🤔', 2, 15);
+  x.fillStyle = 'rgba(102, 204, 0, 0.7)'; x.fillText('Dev Room 404, who are you? 🤔', 4, 17);
+  x.beginPath(); x.arc(240, 30, 20, 0, Math.PI * 2); x.stroke();
+  return c.toDataURL();
+}
+
+async function audioPrint() {
+  try {
+    const ctx = new OfflineAudioContext(1, 5000, 44100);
+    const o = ctx.createOscillator(); o.type = 'triangle'; o.frequency.value = 10000;
+    const k = ctx.createDynamicsCompressor();
+    o.connect(k); k.connect(ctx.destination); o.start(0);
+    const buf = await ctx.startRendering();
+    let s = 0; const d = buf.getChannelData(0);
+    for (let i = 4500; i < 5000; i++) s += Math.abs(d[i]);
+    return s.toString();
+  } catch { return 'n/a'; }
+}
+
+function gpu() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl');
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const r = gl.getParameter(ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+    return String(r).replace(/^ANGLE \((.*)\)$/, '$1').replace(/ Direct3D.*$/, '').replace(/, /g, ' · ');
+  } catch { return 'hidden'; }
+}
+
+const FONTS = ['Arial', 'Arial Black', 'Bahnschrift', 'Calibri', 'Cambria', 'Candara', 'Comic Sans MS', 'Consolas', 'Constantia', 'Corbel',
+  'Courier New', 'Ebrima', 'Franklin Gothic Medium', 'Gabriola', 'Georgia', 'Impact', 'Ink Free', 'Javanese Text', 'Leelawadee UI',
+  'Lucida Console', 'Lucida Sans Unicode', 'Malgun Gothic', 'Microsoft Himalaya', 'Microsoft JhengHei', 'Microsoft YaHei', 'MS Gothic',
+  'MV Boli', 'Myanmar Text', 'Nirmala UI', 'Palatino Linotype', 'Segoe Print', 'Segoe Script', 'Segoe UI', 'SimSun', 'Sitka', 'Sylfaen',
+  'Tahoma', 'Times New Roman', 'Trebuchet MS', 'Verdana', 'Yu Gothic', 'Helvetica', 'Helvetica Neue', 'Menlo', 'Monaco', 'Avenir',
+  'Futura', 'Gill Sans', 'Optima', 'San Francisco', 'Roboto', 'Ubuntu', 'DejaVu Sans', 'Liberation Sans', 'Noto Sans', 'Fira Code',
+  'JetBrains Mono', 'Source Code Pro', 'Cascadia Code', 'Adobe Garamond Pro', 'Myriad Pro', 'Minion Pro'];
+function fonts() {
+  const c = document.createElement('canvas').getContext('2d'), t = 'mmmmmmmmmmlli1WQ@#', base = ['monospace', 'serif', 'sans-serif'];
+  const w = (f) => { c.font = `72px ${f}`; return c.measureText(t).width; };
+  const ref = base.map(w);
+  return FONTS.filter((f) => base.some((b, i) => w(`"${f}", ${b}`) !== ref[i]));
+}
+
+async function collect() {
+  const ua = navigator.userAgentData;
+  const hi = ua ? await ua.getHighEntropyValues(['platformVersion', 'fullVersionList', 'architecture', 'bitness']).catch(() => ({})) : {};
+  const brand = (hi.fullVersionList || ua?.brands || []).find((b) => !/Not.A.Brand|Chromium/i.test(b.brand));
+  let os = ua?.platform || navigator.platform;
+  if (os === 'Windows' && hi.platformVersion) os = parseInt(hi.platformVersion) >= 13 ? 'Windows 11' : 'Windows 10';
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const bat = navigator.getBattery ? await navigator.getBattery().catch(() => null) : null;
+  const net = navigator.connection;
+  const est = navigator.storage?.estimate ? await navigator.storage.estimate().catch(() => null) : null;
+  const f = fonts();
+  const canvas = canvasPrint(), audio = await audioPrint(), card = gpu();
+  const rows = [
+    // [label, value, in fingerprint, in device fingerprint, highlight]
+    ['Your city (from your time zone)', tz.split('/').pop().replace(/_/g, ' '), 1, 1, 1],
+    ['Your local time', new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'}), 0, 0, 0],
+    ['Your languages', (navigator.languages || [navigator.language]).join(', '), 1, 0, 0],
+    ['Your computer', `${os}${hi.architecture ? ` · ${hi.architecture === 'x86' ? 'Intel/AMD' : hi.architecture} ${hi.bitness || ''}-bit` : ''}`, 1, 1, 0],
+    ['Your browser', brand ? `${brand.brand} ${brand.version.split('.')[0]}` : navigator.userAgent.slice(0, 60), 1, 0, 0],
+    ['Your graphics card', card, 1, 1, 1],
+    ['Your processor', `${navigator.hardwareConcurrency} threads`, 1, 1, 0],
+    ['Your memory', navigator.deviceMemory ? `${navigator.deviceMemory} GB or more` : 'hidden', 1, 1, 0],
+    ['Your screen', `${screen.width} × ${screen.height} · zoom ${Math.round(devicePixelRatio * 100)} % · ${screen.colorDepth}-bit color`, 1, 1, 0],
+    ['Your taskbar', `${screen.height - screen.availHeight} px high`, 1, 1, 0],
+    ['Your battery', bat ? `${Math.round(bat.level * 100)} % · ${bat.charging ? 'charging' : 'not charging'}` : 'hidden', 0, 0, 1],
+    ['Your connection', net ? `${net.effectiveType} · ~${net.downlink} Mb/s · ${net.rtt} ms` : 'hidden', 0, 0, 0],
+    ['Your disk space this site may use', est ? `${(est.quota / 1e9).toFixed(1)} GB` : 'hidden', 0, 0, 0],
+    ['Dark mode', matchMedia('(prefers-color-scheme: dark)').matches ? 'on' : 'off', 1, 0, 0],
+    ['Touch screen', navigator.maxTouchPoints ? `yes (${navigator.maxTouchPoints} fingers)` : 'no', 1, 1, 0],
+    ['Fonts installed on your computer', `${f.length} found: ${f.slice(0, 6).join(', ')}…`, 1, 0, 0],
+    ['Your canvas drawing (pixel-level)', hash(canvas), 1, 1, 0],
+    ['Your sound card math', hash(audio), 1, 1, 0],
+    ['You asked not to be tracked', navigator.doNotTrack === '1' ? 'yes (it changes nothing)' : 'no', 1, 0, 0],
+  ];
+  const pick = (i) => rows.filter((r) => r[i]).map((r) => r[0] + '=' + r[1]).join('|') + (i === 2 ? '|' + f.join(',') + '|' + canvas + '|' + audio : '')  // device code: no font list (Edge brings its own Roboto font);
+  return {rows: rows.map(([k, v, a, b, h]) => ({k, v, fp: !!a, hw: !!b, hot: !!h})), id: hash(pick(2)), hw: hash(pick(3)), private: null};
+}
+
+(async () => {
+  const data = await collect();
+  window.__fp = data;
+  const list = document.getElementById('list'), count = document.getElementById('count');
+  const instant = new URLSearchParams(location.search).has('instant');
+  const step = instant ? 0 : 450;
+  for (const [i, r] of data.rows.entries()) {
+    const li = document.createElement('li');
+    li.className = r.hot ? 'hot' : '';
+    li.innerHTML = '<span class="k"></span><span class="v"></span>';
+    li.children[0].textContent = r.k; li.children[1].textContent = r.v;
+    list.appendChild(li);
+    await new Promise((ok) => setTimeout(ok, step));
+    li.classList.add('on');
+    count.textContent = `${i + 1} thing${i ? 's' : ''} I know about you`;
+  }
+  await new Promise((ok) => setTimeout(ok, step * 2));
+  document.getElementById('fp').textContent = data.id;
+  document.getElementById('hw').textContent = data.hw;
+  document.getElementById('code').classList.add('on');
+  window.__done = true;
+})();
+</script>
+</body>
+</html>
